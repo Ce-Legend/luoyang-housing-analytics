@@ -2,7 +2,7 @@
 
 这个项目记录了一次洛阳二手房数据系统交付：从房源采集、多源去重、MySQL 落库，到清洗、可视化、机器学习预测，再做成 Spring Boot 后台给人浏览和试算。
 
-这个仓库的价值不在于把房价预测模型包装得多神，而在于完整保留了一类数据项目的真实难点：数据入口不稳定、平台字段不统一、验证流程会拖慢进度、清洗规则要能解释，最后还得让非技术用户能看到结果。
+这个仓库完整保留了一类数据项目的真实难点：数据入口不稳定、平台字段不统一、验证流程会拖慢进度、清洗规则要能解释，最后还得让非技术用户能看到结果。
 
 ![Python](https://img.shields.io/badge/Python-3.8%2B-3776AB?logo=python&logoColor=white)
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-2.7-6DB33F?logo=springboot&logoColor=white)

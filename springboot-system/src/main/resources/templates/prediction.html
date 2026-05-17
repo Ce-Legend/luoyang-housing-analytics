@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>房价预测 - 洛阳二手房分析系统</title>
+    <link href="https://cdn.bootcdn.net/ajax/libs/twitter-bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.bootcdn.net/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root { --primary: #00d4ff; --success: #00b894; --dark: #1a1c2e; --darker: #151623; }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: var(--darker); color: #fff; min-height: 100vh; }
+        .sidebar { position: fixed; left: 0; top: 0; width: 260px; height: 100vh; background: var(--dark); border-right: 1px solid rgba(255,255,255,0.05); padding: 20px 0; z-index: 1000; }
+        .sidebar-brand { padding: 15px 25px 30px; border-bottom: 1px solid rgba(255,255,255,0.05); margin-bottom: 20px; }
+        .sidebar-brand h4 { color: var(--primary); font-weight: 700; margin: 0; }
+        .sidebar-brand p { color: rgba(255,255,255,0.5); font-size: 12px; margin: 5px 0 0; }
+        .nav-menu { list-style: none; padding: 0 15px; }
+        .nav-item { margin-bottom: 5px; }
+        .nav-link { display: flex; align-items: center; padding: 12px 15px; color: rgba(255,255,255,0.7); text-decoration: none; border-radius: 10px; transition: all 0.3s ease; }
+        .nav-link:hover, .nav-link.active { background: rgba(0,212,255,0.1); color: var(--primary); }
+        .nav-link i { width: 24px; margin-right: 12px; font-size: 16px; }
+        .main-content { margin-left: 260px; padding: 30px; min-height: 100vh; }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
+        .header h2 { font-weight: 600; margin: 0; color: #fff; }
+        .card { background: var(--dark); border-radius: 16px; border: 1px solid rgba(255,255,255,0.05); margin-bottom: 20px; }
+        .card-header { padding: 20px 25px; border-bottom: 1px solid rgba(255,255,255,0.05); }
+        .card-header h5 { margin: 0; font-weight: 600; color: var(--primary); }
+        .card-body { padding: 25px; }
+        .form-label { color: rgba(255,255,255,0.8); font-size: 14px; margin-bottom: 8px; }
+        .form-control, .form-select {
+            background: rgba(255,255,255,0.08);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 10px;
+            color: #fff;
+            padding: 12px 16px;
+        }
+        .form-control:focus, .form-select:focus {
+            background: rgba(255,255,255,0.12);
+            border-color: var(--primary);
+            box-shadow: 0 0 10px rgba(0,212,255,0.2);
+            color: #fff;
+        }
+        .form-select option { background: var(--dark); color: #fff; }
+        .btn-predict {
+            background: linear-gradient(135deg, #00d4ff, #0099cc);
+            border: none;
+            padding: 14px 40px;
+            border-radius: 12px;
+            color: #fff;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .btn-predict:hover { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(0,212,255,0.3); color: #fff; }
+        .result-card {
+            background: linear-gradient(135deg, rgba(0,212,255,0.1), rgba(0,184,148,0.1));
+            border: 1px solid rgba(0,212,255,0.2);
+            border-radius: 16px;
+            padding: 30px;
+            text-align: center;
+            display: none;
+        }
+        .result-card.show { display: block; animation: fadeIn 0.5s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        .result-price { font-size: 48px; font-weight: 700; color: var(--primary); margin: 20px 0; }
+        .result-unit { font-size: 24px; color: var(--success); }
+        .result-desc { color: rgba(255,255,255,0.7); font-size: 14px; }
+        .btn-logout { background: transparent; border: 1px solid rgba(255,255,255,0.2); color: #fff; padding: 8px 20px; border-radius: 8px; text-decoration: none; }
+        .btn-logout:hover { background: #e17055; border-color: #e17055; color: #fff; }
+        .user-info { display: flex; align-items: center; gap: 15px; }
+        .model-info { background: rgba(0,184,148,0.1); border-radius: 12px; padding: 20px; margin-top: 20px; }
+        .model-info h6 { color: var(--success); margin-bottom: 15px; }
+        .model-info p { color: rgba(255,255,255,0.7); font-size: 13px; margin: 5px 0; }
+    </style>
+</head>
+<body>
+    <nav class="sidebar">
+        <div class="sidebar-brand">
+            <h4><i class="fas fa-home me-2"></i>洛阳房产</h4>
+            <p>二手房分析系统</p>
+        </div>
+        <ul class="nav-menu">
+            <li class="nav-item"><a href="/index" class="nav-link"><i class="fas fa-tachometer-alt"></i><span>数据概览</span></a></li>
+            <li class="nav-item"><a href="/data/raw" class="nav-link"><i class="fas fa-database"></i><span>原始数据</span></a></li>
+            <li class="nav-item"><a href="/data/cleaned" class="nav-link"><i class="fas fa-broom"></i><span>清洗数据</span></a></li>
+            <li class="nav-item"><a href="/visualization" class="nav-link"><i class="fas fa-chart-bar"></i><span>数据可视化</span></a></li>
+            <li class="nav-item"><a href="/prediction" class="nav-link active"><i class="fas fa-brain"></i><span>房价预测</span></a></li>
+            <li class="nav-item"><a href="/crawler" class="nav-link"><i class="fas fa-spider"></i><span>爬虫代码</span></a></li>
+        </ul>
+    </nav>
+
+    <div class="main-content">
+        <div class="header">
+            <h2><i class="fas fa-brain me-2"></i>房价预测</h2>
+            <div class="user-info">
+                <span th:text="${user.nickname}">用户</span>
+                <a href="/logout" class="btn-logout"><i class="fas fa-sign-out-alt me-1"></i>退出</a>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-md-7">
+                <div class="card">
+                    <div class="card-header">
+                        <h5><i class="fas fa-edit me-2"></i>输入房屋信息</h5>
+                    </div>
+                    <div class="card-body">
+                        <form id="predictForm">
+                            <div class="row">
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label">房间数</label>
+                                    <select class="form-select" name="roomNum">
+                                        <option value="1">1室</option>
+                                        <option value="2">2室</option>
+                                        <option value="3" selected>3室</option>
+                                        <option value="4">4室</option>
+                                        <option value="5">5室</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label">厅数</label>
+                                    <select class="form-select" name="hallNum">
+                                        <option value="0">0厅</option>
+                                        <option value="1">1厅</option>
+                                        <option value="2" selected>2厅</option>
+                                        <option value="3">3厅</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label">建筑面积(㎡)</label>
+                                    <input type="number" class="form-control" name="buildingArea" value="100" min="20" max="500">
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label">所在区域</label>
+                                    <select class="form-select" name="district">
+                                        <option th:each="d : ${districts}" th:value="${d}" th:text="${d}"></option>
+                                        <option value="洛龙区">洛龙区</option>
+                                        <option value="西工区">西工区</option>
+                                        <option value="涧西区">涧西区</option>
+                                        <option value="老城区">老城区</option>
+                                        <option value="瀍河区">瀍河区</option>
+                                        <option value="吉利区">吉利区</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label">楼层</label>
+                                    <select class="form-select" name="floorLevel">
+                                        <option value="低">低楼层</option>
+                                        <option value="中" selected>中楼层</option>
+                                        <option value="高">高楼层</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label">装修程度</label>
+                                    <select class="form-select" name="decorationLevel">
+                                        <option value="1">毛坯</option>
+                                        <option value="2">简装</option>
+                                        <option value="3" selected>精装</option>
+                                        <option value="4">豪装</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label">房龄(年)</label>
+                                    <input type="number" class="form-control" name="buildingAge" value="5" min="0" max="50">
+                                </div>
+                            </div>
+                            <div class="text-center mt-4">
+                                <button type="submit" class="btn-predict">
+                                    <i class="fas fa-calculator me-2"></i>开始预测
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-5">
+                <div class="card">
+                    <div class="card-header">
+                        <h5><i class="fas fa-chart-line me-2"></i>预测结果</h5>
+                    </div>
+                    <div class="card-body">
+                        <div id="resultCard" class="result-card">
+                            <i class="fas fa-home" style="font-size: 40px; color: rgba(255,255,255,0.3);"></i>
+                            <div class="result-price" id="totalPrice">0</div>
+                            <div>万元</div>
+                            <hr style="border-color: rgba(255,255,255,0.1); margin: 20px 0;">
+                            <div class="result-unit">单价: <span id="unitPrice">0</span> 元/㎡</div>
+                            <div class="result-desc mt-3" id="resultDesc">-</div>
+                        </div>
+                        
+                        <div class="model-info">
+                            <h6><i class="fas fa-robot me-2"></i>模型说明</h6>
+                            <p><i class="fas fa-check me-2"></i>采用多元线性回归模型</p>
+                            <p><i class="fas fa-check me-2"></i>基于历史房价数据训练</p>
+                            <p><i class="fas fa-check me-2"></i>考虑区域、面积、装修等因素</p>
+                            <p><i class="fas fa-check me-2"></i>预测结果仅供参考</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.bootcdn.net/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
+    <script>
+        $('#predictForm').submit(function(e) {
+            e.preventDefault();
+            
+            var formData = {
+                roomNum: $('select[name="roomNum"]').val(),
+                hallNum: $('select[name="hallNum"]').val(),
+                buildingArea: $('input[name="buildingArea"]').val(),
+                district: $('select[name="district"]').val(),
+                floorLevel: $('select[name="floorLevel"]').val(),
+                decorationLevel: $('select[name="decorationLevel"]').val(),
+                buildingAge: $('input[name="buildingAge"]').val()
+            };
+            
+            $.get('/api/predict', formData, function(res) {
+                if (res.success) {
+                    $('#totalPrice').text(res.totalPrice);
+                    $('#unitPrice').text(res.unitPrice);
+                    $('#resultDesc').text(res.description);
+                    $('#resultCard').addClass('show');
+                }
+            });
+        });
+    </script>
+</body>
+</html>
+

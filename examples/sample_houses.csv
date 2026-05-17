@@ -1,0 +1,4 @@
+title,community,area,address,house_type,building_area,floor,orientation,decoration,building_year,total_price,unit_price,tags,source_url
+洛龙区样例小区 3室2厅,样例花园,洛龙-关林,示例地址A,3室2厅1卫,118.50,中楼层(共18层),南北,精装,2018,126.00,10633,近地铁;满五,https://example.com/house/1
+涧西区样例小区 2室1厅,样例里,涧西-南昌路,示例地址B,2室1厅1卫,78.20,高楼层(共32层),南,简装,2009,61.00,7801,采光好,https://example.com/house/2
+西工区样例小区 4室2厅,样例府,西工-王城,示例地址C,4室2厅2卫,142.00,低楼层(共11层),东南,毛坯,2021,148.00,10423,改善型,https://example.com/house/3

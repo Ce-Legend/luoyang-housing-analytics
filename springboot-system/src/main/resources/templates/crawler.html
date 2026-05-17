@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>爬虫代码 - 洛阳二手房分析系统</title>
+    <link href="https://cdn.bootcdn.net/ajax/libs/twitter-bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.bootcdn.net/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root { --primary: #00d4ff; --dark: #1a1c2e; --darker: #151623; }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: var(--darker); color: #fff; min-height: 100vh; }
+        .sidebar { position: fixed; left: 0; top: 0; width: 260px; height: 100vh; background: var(--dark); border-right: 1px solid rgba(255,255,255,0.05); padding: 20px 0; z-index: 1000; }
+        .sidebar-brand { padding: 15px 25px 30px; border-bottom: 1px solid rgba(255,255,255,0.05); margin-bottom: 20px; }
+        .sidebar-brand h4 { color: var(--primary); font-weight: 700; margin: 0; }
+        .sidebar-brand p { color: rgba(255,255,255,0.8); font-size: 12px; margin: 5px 0 0; }
+        .nav-menu { list-style: none; padding: 0 15px; }
+        .nav-item { margin-bottom: 5px; }
+        .nav-link { display: flex; align-items: center; padding: 12px 15px; color: rgba(255,255,255,0.7); text-decoration: none; border-radius: 10px; transition: all 0.3s ease; }
+        .nav-link:hover, .nav-link.active { background: rgba(0,212,255,0.1); color: var(--primary); }
+        .nav-link i { width: 24px; margin-right: 12px; font-size: 16px; }
+        .main-content { margin-left: 260px; padding: 30px; min-height: 100vh; }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
+        .header h2 { font-weight: 600; margin: 0; color: #fff; }
+        .card { background: var(--dark); border-radius: 16px; border: 1px solid rgba(255,255,255,0.05); margin-bottom: 20px; }
+        .card-header { padding: 20px 25px; border-bottom: 1px solid rgba(255,255,255,0.05); }
+        .card-header h5 { margin: 0; font-weight: 600; color: var(--primary); }
+        .card-body { padding: 20px; }
+        pre { margin: 0; background: #0d1117; border-radius: 8px; padding: 20px; max-height: 400px; overflow: auto; }
+        pre code { font-family: 'Consolas', 'Monaco', monospace; font-size: 13px; line-height: 1.6; color: #c9d1d9; }
+        .btn-logout { background: transparent; border: 1px solid rgba(255,255,255,0.2); color: #fff; padding: 8px 20px; border-radius: 8px; text-decoration: none; }
+        .btn-logout:hover { background: #e17055; border-color: #e17055; color: #fff; }
+        .user-info { display: flex; align-items: center; gap: 15px; }
+        .code-section { margin-bottom: 30px; }
+        .file-path { color: #58a6ff; font-size: 14px; margin-bottom: 10px; }
+        .keyword { color: #ff7b72; }
+        .string { color: #a5d6ff; }
+        .comment { color: #8b949e; }
+        .function { color: #d2a8ff; }
+        .class-name { color: #7ee787; }
+    </style>
+</head>
+<body>
+    <nav class="sidebar">
+        <div class="sidebar-brand">
+            <h4><i class="fas fa-home me-2"></i>洛阳房产</h4>
+            <p>二手房分析系统</p>
+        </div>
+        <ul class="nav-menu">
+            <li class="nav-item"><a href="/index" class="nav-link"><i class="fas fa-tachometer-alt"></i><span>数据概览</span></a></li>
+            <li class="nav-item"><a href="/data/raw" class="nav-link"><i class="fas fa-database"></i><span>原始数据</span></a></li>
+            <li class="nav-item"><a href="/data/cleaned" class="nav-link"><i class="fas fa-broom"></i><span>清洗数据</span></a></li>
+            <li class="nav-item"><a href="/visualization" class="nav-link"><i class="fas fa-chart-bar"></i><span>数据可视化</span></a></li>
+            <li class="nav-item"><a href="/prediction" class="nav-link"><i class="fas fa-brain"></i><span>房价预测</span></a></li>
+            <li class="nav-item"><a href="/crawler" class="nav-link active"><i class="fas fa-spider"></i><span>爬虫代码</span></a></li>
+        </ul>
+    </nav>
+
+    <div class="main-content">
+        <div class="header">
+            <h2><i class="fas fa-code me-2"></i>爬虫代码</h2>
+            <div class="user-info">
+                <span th:text="${user.nickname}" style="color:#fff;">用户</span>
+                <a href="/logout" class="btn-logout"><i class="fas fa-sign-out-alt me-1"></i>退出</a>
+            </div>
+        </div>
+
+        <!-- 爬虫主程序 -->
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fab fa-python me-2"></i>爬虫主程序</h5>
+            </div>
+            <div class="card-body">
+                <div class="file-path"><i class="fas fa-file-code me-2"></i>crawler/spider.py</div>
+                <pre><code><span class="comment"># -*- coding: utf-8 -*-</span>
+<span class="string">"""
+洛阳市二手房数据爬虫
+爬取多个网站的二手房数据
+"""</span>
+
+<span class="keyword">import</span> requests
+<span class="keyword">from</span> bs4 <span class="keyword">import</span> BeautifulSoup
+<span class="keyword">import</span> pymysql
+<span class="keyword">import</span> time
+<span class="keyword">import</span> random
+<span class="keyword">import</span> re
+<span class="keyword">import</span> pandas <span class="keyword">as</span> pd
+
+<span class="keyword">class</span> <span class="class-name">LuoyangHouseSpider</span>:
+    <span class="string">"""洛阳二手房爬虫类"""</span>
+    
+    <span class="keyword">def</span> <span class="function">__init__</span>(self):
+        self.session = requests.Session()
+        self.session.headers.update({
+            <span class="string">'User-Agent'</span>: <span class="string">'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'</span>,
+        })
+        self.total_count = <span class="keyword">0</span>
+        
+    <span class="keyword">def</span> <span class="function">crawl_page</span>(self, url):
+        <span class="string">"""爬取单页数据"""</span>
+        <span class="keyword">try</span>:
+            response = self.session.get(url, timeout=<span class="keyword">30</span>)
+            <span class="keyword">if</span> response.status_code == <span class="keyword">200</span>:
+                soup = BeautifulSoup(response.text, <span class="string">'html.parser'</span>)
+                <span class="comment"># 解析房源数据...</span>
+                <span class="keyword">return</span> self.parse_houses(soup)
+        <span class="keyword">except</span> Exception <span class="keyword">as</span> e:
+            <span class="keyword">print</span>(f<span class="string">"爬取失败: {e}"</span>)
+        <span class="keyword">return</span> []
+    
+    <span class="keyword">def</span> <span class="function">save_to_csv</span>(self, data, filename):
+        <span class="string">"""保存数据到CSV文件"""</span>
+        df = pd.DataFrame(data)
+        df.to_csv(filename, index=<span class="keyword">False</span>, encoding=<span class="string">'utf-8-sig'</span>)
+        <span class="keyword">print</span>(f<span class="string">"✓ 数据已保存: {filename}"</span>)
+    
+    <span class="keyword">def</span> <span class="function">run</span>(self):
+        <span class="string">"""运行爬虫"""</span>
+        <span class="keyword">print</span>(<span class="string">"开始爬取洛阳二手房数据..."</span>)
+        <span class="comment"># 爬取多个区域...</span>
+        <span class="keyword">print</span>(f<span class="string">"✓ 爬取完成! 共获取 {self.total_count} 条数据"</span>)
+
+<span class="keyword">if</span> __name__ == <span class="string">'__main__'</span>:
+    spider = LuoyangHouseSpider()
+    spider.run()</code></pre>
+            </div>
+        </div>
+
+        <!-- 数据预处理 -->
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-broom me-2"></i>数据预处理</h5>
+            </div>
+            <div class="card-body">
+                <div class="file-path"><i class="fas fa-file-code me-2"></i>analysis/preprocess.py</div>
+                <pre><code><span class="comment"># -*- coding: utf-8 -*-</span>
+<span class="string">"""数据清洗转换预处理模块"""</span>
+
+<span class="keyword">import</span> pandas <span class="keyword">as</span> pd
+<span class="keyword">import</span> re
+
+<span class="keyword">class</span> <span class="class-name">DataPreprocessor</span>:
+    <span class="string">"""数据预处理类"""</span>
+    
+    <span class="keyword">def</span> <span class="function">parse_house_type</span>(self, house_type):
+        <span class="string">"""解析户型: 3室2厅1卫 -> (3, 2, 1)"""</span>
+        room = re.search(r<span class="string">'(\d+)\s*室'</span>, str(house_type))
+        hall = re.search(r<span class="string">'(\d+)\s*厅'</span>, str(house_type))
+        bath = re.search(r<span class="string">'(\d+)\s*卫'</span>, str(house_type))
+        <span class="keyword">return</span> (
+            int(room.group(<span class="keyword">1</span>)) <span class="keyword">if</span> room <span class="keyword">else</span> <span class="keyword">0</span>,
+            int(hall.group(<span class="keyword">1</span>)) <span class="keyword">if</span> hall <span class="keyword">else</span> <span class="keyword">0</span>,
+            int(bath.group(<span class="keyword">1</span>)) <span class="keyword">if</span> bath <span class="keyword">else</span> <span class="keyword">0</span>
+        )
+    
+    <span class="keyword">def</span> <span class="function">parse_floor</span>(self, floor_info):
+        <span class="string">"""解析楼层: 中楼层(共18层) -> ('中', 18)"""</span>
+        level = <span class="string">'中'</span>
+        <span class="keyword">if</span> <span class="string">'低'</span> <span class="keyword">in</span> str(floor_info): level = <span class="string">'低'</span>
+        <span class="keyword">elif</span> <span class="string">'高'</span> <span class="keyword">in</span> str(floor_info): level = <span class="string">'高'</span>
+        total = re.search(r<span class="string">'共(\d+)层'</span>, str(floor_info))
+        <span class="keyword">return</span> level, int(total.group(<span class="keyword">1</span>)) <span class="keyword">if</span> total <span class="keyword">else</span> <span class="keyword">0</span>
+    
+    <span class="keyword">def</span> <span class="function">clean_data</span>(self, df):
+        <span class="string">"""清洗数据"""</span>
+        <span class="keyword">print</span>(<span class="string">">>> 开始数据清洗..."</span>)
+        <span class="comment"># 解析户型、楼层、标准化区域名称...</span>
+        <span class="keyword">print</span>(f<span class="string">"✓ 清洗完成, 有效数据 {len(df)} 条"</span>)
+        <span class="keyword">return</span> df</code></pre>
+            </div>
+        </div>
+
+        <!-- 机器学习模型 -->
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-brain me-2"></i>机器学习模型</h5>
+            </div>
+            <div class="card-body">
+                <div class="file-path"><i class="fas fa-file-code me-2"></i>analysis/model.py</div>
+                <pre><code><span class="comment"># -*- coding: utf-8 -*-</span>
+<span class="string">"""机器学习建模与房价预测模块"""</span>
+
+<span class="keyword">from</span> sklearn.model_selection <span class="keyword">import</span> train_test_split
+<span class="keyword">from</span> sklearn.preprocessing <span class="keyword">import</span> StandardScaler
+<span class="keyword">from</span> sklearn.ensemble <span class="keyword">import</span> RandomForestRegressor
+<span class="keyword">from</span> sklearn.metrics <span class="keyword">import</span> r2_score, mean_squared_error
+
+<span class="keyword">class</span> <span class="class-name">HousePricePredictor</span>:
+    <span class="string">"""房价预测模型类"""</span>
+    
+    <span class="keyword">def</span> <span class="function">__init__</span>(self):
+        self.scaler = StandardScaler()
+        self.model = RandomForestRegressor(n_estimators=<span class="keyword">100</span>)
+    
+    <span class="keyword">def</span> <span class="function">train</span>(self, X, y):
+        <span class="string">"""训练模型"""</span>
+        X_train, X_test, y_train, y_test = train_test_split(
+            X, y, test_size=<span class="keyword">0.2</span>, random_state=<span class="keyword">42</span>
+        )
+        X_train_scaled = self.scaler.fit_transform(X_train)
+        self.model.fit(X_train_scaled, y_train)
+        
+        <span class="comment"># 评估模型</span>
+        y_pred = self.model.predict(self.scaler.transform(X_test))
+        r2 = r2_score(y_test, y_pred)
+        <span class="keyword">print</span>(f<span class="string">"✓ 模型训练完成, R² = {r2:.4f}"</span>)
+    
+    <span class="keyword">def</span> <span class="function">predict</span>(self, features):
+        <span class="string">"""预测房价"""</span>
+        features_scaled = self.scaler.transform([features])
+        <span class="keyword">return</span> self.model.predict(features_scaled)[<span class="keyword">0</span>]</code></pre>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.bootcdn.net/ajax/libs/twitter-bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

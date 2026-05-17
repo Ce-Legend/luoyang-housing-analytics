@@ -1,0 +1,29 @@
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Local configs and secrets
+.env
+config.py
+application-local.yml
+
+# Build artifacts
+target/
+dist/
+build/
+
+# Raw customer/project data
+*.rar
+*.zip
+crawler/*.csv
+!examples/*.csv
+
+# Model artifacts generated from local data
+*.pkl
+*.joblib
+
+# Local IDE files
+.idea/
+.vscode/

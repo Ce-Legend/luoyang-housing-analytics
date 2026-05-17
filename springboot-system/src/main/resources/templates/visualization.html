@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>数据可视化 - 洛阳二手房分析系统</title>
+    <link href="https://cdn.bootcdn.net/ajax/libs/twitter-bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.bootcdn.net/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.bootcdn.net/ajax/libs/echarts/5.4.3/echarts.min.js"></script>
+    <style>
+        :root { --primary: #00d4ff; --dark: #1a1c2e; --darker: #151623; }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: var(--darker); color: #fff; min-height: 100vh; }
+        .sidebar { position: fixed; left: 0; top: 0; width: 260px; height: 100vh; background: var(--dark); border-right: 1px solid rgba(255,255,255,0.05); padding: 20px 0; z-index: 1000; }
+        .sidebar-brand { padding: 15px 25px 30px; border-bottom: 1px solid rgba(255,255,255,0.05); margin-bottom: 20px; }
+        .sidebar-brand h4 { color: var(--primary); font-weight: 700; margin: 0; }
+        .sidebar-brand p { color: rgba(255,255,255,0.5); font-size: 12px; margin: 5px 0 0; }
+        .nav-menu { list-style: none; padding: 0 15px; }
+        .nav-item { margin-bottom: 5px; }
+        .nav-link { display: flex; align-items: center; padding: 12px 15px; color: rgba(255,255,255,0.7); text-decoration: none; border-radius: 10px; transition: all 0.3s ease; }
+        .nav-link:hover, .nav-link.active { background: rgba(0,212,255,0.1); color: var(--primary); }
+        .nav-link i { width: 24px; margin-right: 12px; font-size: 16px; }
+        .main-content { margin-left: 260px; padding: 30px; min-height: 100vh; }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
+        .header h2 { font-weight: 600; margin: 0; color: #fff; }
+        .card { background: var(--dark); border-radius: 16px; border: 1px solid rgba(255,255,255,0.05); margin-bottom: 20px; }
+        .card-header { padding: 20px 25px; border-bottom: 1px solid rgba(255,255,255,0.05); }
+        .card-header h5 { margin: 0; font-weight: 600; color: var(--primary); }
+        .card-body { padding: 25px; }
+        .chart-container { height: 400px; width: 100%; }
+        .btn-logout { background: transparent; border: 1px solid rgba(255,255,255,0.2); color: #fff; padding: 8px 20px; border-radius: 8px; text-decoration: none; }
+        .btn-logout:hover { background: #e17055; border-color: #e17055; color: #fff; }
+        .user-info { display: flex; align-items: center; gap: 15px; }
+    </style>
+</head>
+<body>
+    <nav class="sidebar">
+        <div class="sidebar-brand">
+            <h4><i class="fas fa-home me-2"></i>洛阳房产</h4>
+            <p>二手房分析系统</p>
+        </div>
+        <ul class="nav-menu">
+            <li class="nav-item"><a href="/index" class="nav-link"><i class="fas fa-tachometer-alt"></i><span>数据概览</span></a></li>
+            <li class="nav-item"><a href="/data/raw" class="nav-link"><i class="fas fa-database"></i><span>原始数据</span></a></li>
+            <li class="nav-item"><a href="/data/cleaned" class="nav-link"><i class="fas fa-broom"></i><span>清洗数据</span></a></li>
+            <li class="nav-item"><a href="/visualization" class="nav-link active"><i class="fas fa-chart-bar"></i><span>数据可视化</span></a></li>
+            <li class="nav-item"><a href="/prediction" class="nav-link"><i class="fas fa-brain"></i><span>房价预测</span></a></li>
+            <li class="nav-item"><a href="/crawler" class="nav-link"><i class="fas fa-spider"></i><span>爬虫代码</span></a></li>
+        </ul>
+    </nav>
+
+    <div class="main-content">
+        <div class="header">
+            <h2><i class="fas fa-chart-bar me-2"></i>数据可视化</h2>
+            <div class="user-info">
+                <span th:text="${user.nickname}">用户</span>
+                <a href="/logout" class="btn-logout"><i class="fas fa-sign-out-alt me-1"></i>退出</a>
+            </div>
+        </div>
+
+        <div class="row">
+            <!-- 柱状图 - 各区域房源数量和均价 -->
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h5><i class="fas fa-chart-bar me-2 text-primary"></i>各区域房源数量与均价</h5>
+                    </div>
+                    <div class="card-body">
+                        <div id="barChart" class="chart-container"></div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 饼图 - 户型分布 -->
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h5><i class="fas fa-chart-pie me-2 text-success"></i>户型分布</h5>
+                    </div>
+                    <div class="card-body">
+                        <div id="pieChart" class="chart-container"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <!-- 折线图 - 各区域价格对比 -->
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h5><i class="fas fa-chart-line me-2 text-warning"></i>各区域价格对比</h5>
+                    </div>
+                    <div class="card-body">
+                        <div id="lineChart" class="chart-container"></div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 数据来源分布 -->
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h5><i class="fas fa-database me-2 text-info"></i>数据来源分布</h5>
+                    </div>
+                    <div class="card-body">
+                        <div id="sourceChart" class="chart-container"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.bootcdn.net/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
+    <script>
+        // 初始化图表
+        var barChart = echarts.init(document.getElementById('barChart'));
+        var pieChart = echarts.init(document.getElementById('pieChart'));
+        var lineChart = echarts.init(document.getElementById('lineChart'));
+        var sourceChart = echarts.init(document.getElementById('sourceChart'));
+
+        // 加载区域统计数据
+        $.get('/api/stats/district', function(data) {
+            var districts = data.map(d => d.district);
+            var counts = data.map(d => d.count);
+            var avgPrices = data.map(d => Math.round(d.avgPrice));
+            
+            // 柱状图配置
+            barChart.setOption({
+                tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+                legend: { data: ['房源数量', '平均单价'], textStyle: { color: '#fff' } },
+                xAxis: { type: 'category', data: districts, axisLabel: { color: '#fff' }, axisLine: { lineStyle: { color: '#333' } } },
+                yAxis: [
+                    { type: 'value', name: '数量', axisLabel: { color: '#fff' }, axisLine: { lineStyle: { color: '#333' } }, splitLine: { lineStyle: { color: '#333' } } },
+                    { type: 'value', name: '单价(元/㎡)', axisLabel: { color: '#fff' }, axisLine: { lineStyle: { color: '#333' } }, splitLine: { show: false } }
+                ],
+                series: [
+                    { name: '房源数量', type: 'bar', data: counts, itemStyle: { color: '#00d4ff' } },
+                    { name: '平均单价', type: 'bar', yAxisIndex: 1, data: avgPrices, itemStyle: { color: '#fdcb6e' } }
+                ]
+            });
+            
+            // 折线图配置
+            lineChart.setOption({
+                tooltip: { trigger: 'axis' },
+                legend: { data: ['平均单价', '平均总价'], textStyle: { color: '#fff' } },
+                xAxis: { type: 'category', data: districts, axisLabel: { color: '#fff' }, axisLine: { lineStyle: { color: '#333' } } },
+                yAxis: { type: 'value', axisLabel: { color: '#fff' }, axisLine: { lineStyle: { color: '#333' } }, splitLine: { lineStyle: { color: '#333' } } },
+                series: [
+                    { name: '平均单价', type: 'line', data: avgPrices, smooth: true, itemStyle: { color: '#6c5ce7' }, areaStyle: { color: 'rgba(108,92,231,0.2)' } },
+                    { name: '平均总价', type: 'line', data: data.map(d => Math.round(d.avgTotalPrice)), smooth: true, itemStyle: { color: '#00b894' }, areaStyle: { color: 'rgba(0,184,148,0.2)' } }
+                ]
+            });
+        });
+
+        // 加载户型统计数据
+        $.get('/api/stats/room', function(data) {
+            var pieData = data.map(d => ({
+                name: d.roomNum + '室',
+                value: d.count
+            }));
+            
+            pieChart.setOption({
+                tooltip: { trigger: 'item', formatter: '{b}: {c} ({d}%)' },
+                legend: { orient: 'vertical', right: 10, top: 'center', textStyle: { color: '#fff' } },
+                series: [{
+                    type: 'pie',
+                    radius: ['40%', '70%'],
+                    avoidLabelOverlap: false,
+                    itemStyle: { borderRadius: 10, borderColor: '#1a1c2e', borderWidth: 2 },
+                    label: { show: true, color: '#fff' },
+                    emphasis: { label: { show: true, fontSize: 16, fontWeight: 'bold' } },
+                    data: pieData,
+                    color: ['#00d4ff', '#6c5ce7', '#00b894', '#fdcb6e', '#e17055', '#74b9ff']
+                }]
+            });
+        });
+
+        // 加载数据来源统计
+        $.get('/api/stats/source', function(data) {
+            var sourceData = data.map(d => ({
+                name: d.source || '未知',
+                value: d.count
+            }));
+            
+            sourceChart.setOption({
+                tooltip: { trigger: 'item', formatter: '{b}: {c} ({d}%)' },
+                legend: { orient: 'vertical', right: 10, top: 'center', textStyle: { color: '#fff' } },
+                series: [{
+                    type: 'pie',
+                    radius: ['40%', '70%'],
+                    avoidLabelOverlap: false,
+                    itemStyle: { borderRadius: 10, borderColor: '#1a1c2e', borderWidth: 2 },
+                    label: { show: true, color: '#fff' },
+                    data: sourceData,
+                    emphasis: { itemStyle: { shadowBlur: 10, shadowOffsetX: 0, shadowColor: 'rgba(0, 0, 0, 0.5)' } },
+                    color: ['#e74c3c', '#3498db', '#2ecc71', '#f39c12', '#9b59b6']
+                }]
+            });
+        });
+
+        // 窗口大小变化时重置图表大小
+        window.addEventListener('resize', function() {
+            barChart.resize();
+            pieChart.resize();
+            lineChart.resize();
+            sourceChart.resize();
+        });
+    </script>
+</body>
+</html>
+
